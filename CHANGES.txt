@@ -1,6 +1,7 @@
 Crawler-Commons Change Log
 
 Current Development 1.7-SNAPSHOT (yyyy-mm-dd)
+- [URLs] BasicURLNormalizer: verify the round trip of IDN conversion, so that PUNYCODE and UNICODE mode accept the same URLs. Note: ASCII host names with Punycode labels are now validated also in the default PUNYCODE mode, and IDNA mapping is applied also in UNICODE mode (Richard Zowalla) #616
 - [Sitemaps] Allow "purchase" and "own" as variant values of the video sitemap attribute "price type" (sebastian-nagel, Richard Zowalla) #222, #543, #623
 - [Sitemaps] Do not percent-encode the sitemap base URL a second time (bardrop) #635
 - [Robots.txt] Match the last piece before $ at the end of the path (bardrop, sebastian-nagel) #632, #633
