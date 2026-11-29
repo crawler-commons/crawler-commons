@@ -125,17 +125,12 @@ public class SiteMap extends AbstractSiteMap {
         // - http://example.com/index.php?route=feed/imagemap
         // becomes
         // - http://example.com/
-        String path = sitemapUrl.getPath();
-        int lastPathDelimPos = path.lastIndexOf('/');
-        if (lastPathDelimPos < 0) {
-            path = "/";
-        } else {
-            path = path.substring(0, lastPathDelimPos + 1);
-        }
+        // Resolving the empty reference does exactly this, and keeps the
+        // path percent-encoded as it is.
         try {
-            baseUrl = new URI(sitemapUrl.getProtocol(), null, sitemapUrl.getHost(),
-                    sitemapUrl.getPort(), path, null, null).toURL().toString();
-        } catch (MalformedURLException | URISyntaxException e) {
+            URI base = sitemapUrl.toURI().resolve("");
+            baseUrl = base.getRawPath().isEmpty() ? base + "/" : base.toString();
+        } catch (URISyntaxException e) {
             baseUrl = sitemapUrl.toString();
         }
     }
