@@ -102,7 +102,8 @@ public class SimpleRobotRulesParserTest {
                     "Disallow: /myindex.html|http://www.fict.com/myindex.html|False", //
                     "Disallow: /*index.html|http://www.fict.com/|True", //
                     "Disallow: /*index.html|http://www.fict.com/a/b|True", //
-                    "Disallow: /*index.html|http://www.fict.com/a/index.html|False" })
+                    "Disallow: /*index.html|http://www.fict.com/a/index.html|False", //
+                    "Disallow: *index.html|http://www.fict.com/x|True" })
     void testIndexHtmlFallbackNotAppliedToDisallow(String rule, String urlStr, boolean isAllowed) {
         final String robotsTxt = "User-agent: *" + CRLF //
                         + rule + CRLF;
@@ -127,7 +128,12 @@ public class SimpleRobotRulesParserTest {
                     "Allow: /a/index.html?x=1|http://www.fict.com/a/|True", //
                     "Allow: /index.html/index.html|http://www.fict.com/|False", //
                     "Allow: /index.html/index.html|http://www.fict.com/index.html/|True", //
-                    "Allow: /index.html|http://www.fict.com/?q=1|False" })
+                    "Allow: /index.html|http://www.fict.com/?q=1|False", //
+                    "Allow: /a/index.html?r=/b|http://www.fict.com/a/|False", //
+                    "Allow: /*/index.html|http://www.fict.com/a/b/|True", //
+                    "Allow: /*/index.html|http://www.fict.com/|False", //
+                    "Allow: /index.htm|http://www.fict.com/|True", //
+                    "Allow: *index.html|http://www.fict.com/x|False" })
     void testIndexHtmlFallbackAppliedToAllowOnly(String rule, String urlStr, boolean isAllowed) {
         final String robotsTxt = "User-agent: *" + CRLF //
                         + rule + CRLF //
@@ -143,6 +149,15 @@ public class SimpleRobotRulesParserTest {
                         + "Disallow: /$" + CRLF;
         BaseRobotRules rules = createRobotRules("anybot", robotsTxt);
         assertTrue(rules.isAllowed("http://www.fict.com/"));
+    }
+
+    @Test
+    void testIndexHtmlFallbackLongerDisallowWins() {
+        final String robotsTxt = "User-agent: *" + CRLF //
+                        + "Allow: /index.html" + CRLF //
+                        + "Disallow: /*$" + CRLF;
+        BaseRobotRules rules = createRobotRules("anybot", robotsTxt);
+        assertFalse(rules.isAllowed("http://www.fict.com/"));
     }
 
     @ParameterizedTest
