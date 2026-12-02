@@ -293,7 +293,7 @@ public class SimpleRobotRules extends BaseRobotRules {
                  * See precedence-of-rules test case for an example
                  * 
                  * Some webmasters expect behavior close to Google's, and this
-                 * block is equivalent to:
+                 * block (applied to allow rules only) is equivalent to:
                  * https://github.com/google/robotstxt/blob/
                  * 02bc6cdfa32db50d42563180c42aeb47042b4f0c/robots.cc#L605-L618
                  * 
@@ -307,8 +307,9 @@ public class SimpleRobotRules extends BaseRobotRules {
                  * found MUST be used. The most specific match is the match that
                  * has the most octets."
                  */
-                if (rule._prefix.endsWith("index.htm") || rule._prefix.endsWith("index.html")) {
-                    matchLength = ruleMatches(pathWithQuery, rule._prefix.substring(0, rule._prefix.indexOf("index.htm")) + "$");
+                int slashPos = rule._prefix.lastIndexOf('/');
+                if (rule.isAllow() && slashPos != -1 && rule._prefix.startsWith("/index.htm", slashPos)) {
+                    matchLength = ruleMatches(pathWithQuery, rule._prefix.substring(0, slashPos + 1) + "$");
                     if (matchLength == -1) {
                         continue;
                     }
