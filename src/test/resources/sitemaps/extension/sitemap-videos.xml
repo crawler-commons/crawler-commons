@@ -50,6 +50,7 @@
       <video:description>Alkis shows you how to get perfectly done steaks every
         time</video:description>
       <video:content_loc>http://www.example.com/video123-3.flv</video:content_loc>
+      <!-- empty price #221 -->
       <video:price type="rent"></video:price>
     </video:video>
   </url>

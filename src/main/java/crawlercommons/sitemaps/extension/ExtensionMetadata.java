@@ -1,12 +1,12 @@
 /**
  * Copyright 2018 Crawler-Commons
- * 
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * 
+ *
  *     http://www.apache.org/licenses/LICENSE-2.0
- * 
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -16,11 +16,11 @@
 
 package crawlercommons.sitemaps.extension;
 
-import crawlercommons.sitemaps.SiteMapURL;
-
 import java.io.Serializable;
 import java.net.URL;
 import java.util.Map;
+
+import crawlercommons.sitemaps.SiteMapURL;
 
 /**
  * Container for attributes of a {@link SiteMapURL} defined by a sitemap
@@ -29,16 +29,17 @@ import java.util.Map;
 @SuppressWarnings("serial")
 public abstract class ExtensionMetadata implements Serializable {
 
+    @Override
     public abstract boolean equals(Object other);
 
     public abstract Map<String, String[]> asMap();
 
     /**
      * Validate extension metadata.
-     * 
+     *
      * Extensions should override this method in order to validate the
      * extension-specific set of metadata attributes.
-     * 
+     *
      * @return true if all required extension attributes are present and
      *         attributes are valid.
      */
@@ -56,17 +57,31 @@ public abstract class ExtensionMetadata implements Serializable {
     }
 
     /**
-     * Look up an enum constant by name, ignoring case and surrounding white
+     * Interface for Enums with alias names. Used to stay backward-compatible,
+     * when enumerated items have been renamed.
+     */
+    public interface AliasedEnum<E extends Enum<E>> {
+        /**
+         * @return the alias names of an enum constant.
+         */
+        String[] getAliasNames();
+    }
+
+    /**
+     * Look up an Enum constant by name, ignoring case and surrounding white
      * space. Sitemap extension values are written in different cases in the
      * wild, for example "subscription" for Subscription or "hd" for HD.
-     * 
+     *
+     * If the Enum implements {@link AliasedEnum}, the alias names of the Enum
+     * constant are also looked up.
+     *
      * @param <E>
-     *            enum type
+     *            Enum type
      * @param enumType
-     *            class of the enum
+     *            class of the Enum
      * @param name
      *            value found in the sitemap
-     * @return the matching enum constant
+     * @return the matching Enum constant
      * @throws IllegalArgumentException
      *             if no constant matches the value
      */
@@ -76,6 +91,15 @@ public abstract class ExtensionMetadata implements Serializable {
             for (E constant : enumType.getEnumConstants()) {
                 if (constant.name().equalsIgnoreCase(trimmed)) {
                     return constant;
+                }
+                if (constant instanceof AliasedEnum<?>) {
+                    if (((AliasedEnum<?>) constant).getAliasNames() != null) {
+                        for (String alias : ((AliasedEnum<?>) constant).getAliasNames()) {
+                            if (alias.equalsIgnoreCase(trimmed)) {
+                                return constant;
+                            }
+                        }
+                    }
                 }
             }
         }

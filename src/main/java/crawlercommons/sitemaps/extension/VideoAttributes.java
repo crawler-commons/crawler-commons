@@ -443,29 +443,23 @@ public class VideoAttributes extends ExtensionMetadata {
      * (later renamed to "purchase"). If not specified, the default value is
      * "own".
      */
-    public enum VideoPriceType {
-        own("purchase"), // default with variant name
-        rent;
+    public enum VideoPriceType implements AliasedEnum<VideoPriceType> {
+        /** "own" or "purchase" is the default price type */
+        own("purchase"), rent;
 
-        private String variantName;
+        private final String[] aliasNames;
 
-        private VideoPriceType() {
+        VideoPriceType(String... aliasNames) {
+            this.aliasNames = aliasNames;
         }
 
-        private VideoPriceType(String variantName) {
-            this.variantName = variantName;
+        @Override
+        public String[] getAliasNames() {
+            return aliasNames;
         }
 
-        public static VideoPriceType parseValue(String value) throws IllegalArgumentException {
-            for (VideoPriceType type : VideoPriceType.class.getEnumConstants()) {
-                if (type.name().equalsIgnoreCase(value)) {
-                    return type;
-                }
-                if (type.variantName != null && value.equalsIgnoreCase(type.variantName)) {
-                    return type;
-                }
-            }
-            throw new IllegalArgumentException("Unknown video:price type attribute value: " + value);
+        public static VideoPriceType getDefault() {
+            return own;
         }
     }
 
@@ -558,7 +552,7 @@ public class VideoAttributes extends ExtensionMetadata {
      * Use &lt;video:content_segment_loc&gt; only in conjunction with
      * &lt;video:player_loc&gt;.
      * </p>
-     * 
+     *
      * <p>
      * If you publish your video as a series of raw videos (for example, if you
      * submit a full movie as a continuous series of shorter clips), you can use
@@ -569,7 +563,7 @@ public class VideoAttributes extends ExtensionMetadata {
      * It should not point to any Flash content.
      * </p>
      * </blockquote>
-     * 
+     *
      * (Source: <a href=
      * "https://www.google.com/schemas/sitemap-video/1.1/sitemap-video.xsd"
      * >sitemap-video.xsd</a>)
