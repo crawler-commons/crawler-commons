@@ -35,6 +35,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -873,6 +874,16 @@ public class SiteMapParser {
      * <q>prove of ownership</q> and the sitemap is allowed to list URLs on host
      * B. For cross-submit validation, see {@link SiteMapCrossSubmitValidator}.
      * 
+     * The URLs are compared by their parts, not as strings: protocol, host,
+     * port and user info must be the same, and the path of testUrl must start
+     * with the path of sitemapBaseUrl. The protocol and the host are compared
+     * case-insensitively, a default port is the same as no port, an empty
+     * path is the same as "/", and dot segments are removed first
+     * (<a href="https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2">RFC
+     * 3986, section 6.2.2</a> and 6.2.3). If the path of sitemapBaseUrl does
+     * not end in "/", it matches whole path segments only. A URL which cannot
+     * be parsed is not valid.
+     * 
      * @param sitemapBaseUrl
      *            the base URL of the sitemap
      * @param testUrl
@@ -880,6 +891,32 @@ public class SiteMapParser {
      * @return true if testUrl is under sitemapBaseUrl, false otherwise
      */
     public static boolean urlIsValid(String sitemapBaseUrl, String testUrl) {
-        return testUrl.startsWith(sitemapBaseUrl);
+        URL base;
+        URL test;
+        try {
+            base = new URI(sitemapBaseUrl).normalize().toURL();
+            test = new URI(testUrl).normalize().toURL();
+        } catch (IllegalArgumentException | MalformedURLException | URISyntaxException e) {
+            return false;
+        }
+        if (!base.getProtocol().equalsIgnoreCase(test.getProtocol()) //
+                        || !base.getHost().equalsIgnoreCase(test.getHost()) //
+                        || effectivePort(base) != effectivePort(test) //
+                        || !Objects.equals(base.getUserInfo(), test.getUserInfo())) {
+            return false;
+        }
+        String basePath = base.getPath().isEmpty() ? "/" : base.getPath();
+        String testPath = test.getPath().isEmpty() ? "/" : test.getPath();
+        if (!basePath.endsWith("/")) {
+            if (testPath.equals(basePath)) {
+                return true;
+            }
+            basePath += "/";
+        }
+        return testPath.startsWith(basePath);
+    }
+
+    private static int effectivePort(URL url) {
+        return url.getPort() == -1 ? url.getDefaultPort() : url.getPort();
     }
 }
