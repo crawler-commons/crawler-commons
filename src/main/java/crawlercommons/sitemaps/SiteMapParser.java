@@ -876,8 +876,9 @@ public class SiteMapParser {
      * 
      * The URLs are compared by their parts, not as strings: protocol, host,
      * port and user info must be the same, and the path of testUrl must start
-     * with the path of sitemapBaseUrl. The protocol and the host are compared
-     * case-insensitively, a default port is the same as no port, an empty
+     * with the path of sitemapBaseUrl. The protocol and an ASCII host name
+     * are compared case-insensitively (a host name with other characters must
+     * be the same string), a default port is the same as no port, an empty
      * path is the same as "/", and dot segments are removed first
      * (<a href="https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2">RFC
      * 3986, section 6.2.2</a> and 6.2.3). If the path of sitemapBaseUrl does
@@ -899,8 +900,8 @@ public class SiteMapParser {
         } catch (IllegalArgumentException | MalformedURLException | URISyntaxException e) {
             return false;
         }
-        if (!base.getProtocol().equalsIgnoreCase(test.getProtocol()) //
-                        || !base.getHost().equalsIgnoreCase(test.getHost()) //
+        if (!base.getProtocol().toLowerCase(Locale.ROOT).equals(test.getProtocol().toLowerCase(Locale.ROOT)) //
+                        || !sameHost(base.getHost(), test.getHost()) //
                         || effectivePort(base) != effectivePort(test) //
                         || !Objects.equals(base.getUserInfo(), test.getUserInfo())) {
             return false;
@@ -918,5 +919,29 @@ public class SiteMapParser {
 
     private static int effectivePort(URL url) {
         return url.getPort() == -1 ? url.getDefaultPort() : url.getPort();
+    }
+
+    /**
+     * Host names are compared case-insensitively only if they are ASCII
+     * (<a href="https://www.rfc-editor.org/rfc/rfc4343">RFC 4343</a>). A host
+     * name with other characters must be the same string:
+     * <code>String.equalsIgnoreCase()</code> would match the dotless i
+     * (U+0131) with "i", and IDNA2003 and IDNA2008 map some characters
+     * differently (the sharp s, U+00DF, is "ss" only in IDNA2003).
+     */
+    private static boolean sameHost(String a, String b) {
+        if (isAscii(a) && isAscii(b)) {
+            return a.toLowerCase(Locale.ROOT).equals(b.toLowerCase(Locale.ROOT));
+        }
+        return a.equals(b);
+    }
+
+    private static boolean isAscii(String str) {
+        for (int i = 0; i < str.length(); i++) {
+            if (str.charAt(i) >= 0x80) {
+                return false;
+            }
+        }
+        return true;
     }
 }

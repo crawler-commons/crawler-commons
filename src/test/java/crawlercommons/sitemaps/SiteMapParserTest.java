@@ -834,6 +834,26 @@ public class SiteMapParserTest {
     }
 
     @Test
+    public void testFileLocationValidationInternationalizedHost() {
+        // the dotless i (U+0131) is not "i": its host is another one
+        // (xn--lnk-jua.example.com), even though String.equalsIgnoreCase()
+        // would match it with link.example.com
+        SiteMap sitemap = new SiteMap("https://link.example.com/sitemap.xml");
+        assertFalse(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "https://l\u0131nk.example.com/page.html"));
+        assertFalse(SiteMapParser.urlIsValid("https://l\u0131nk.example.com/", "https://link.example.com/page.html"));
+
+        // the sharp s (U+00DF) is "ss" in IDNA2003 but not in IDNA2008, where
+        // its host is xn--fa-hia.example
+        sitemap = new SiteMap("https://fass.example/sitemap.xml");
+        assertFalse(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "https://fa\u00df.example/page.html"));
+
+        // a host name with non-ASCII characters must be the same string
+        sitemap = new SiteMap("https://b\u00fccher.example/sitemap.xml");
+        assertTrue(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "https://b\u00fccher.example/page.html"));
+        assertFalse(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "https://bucher.example/page.html"));
+    }
+
+    @Test
     public void testFileLocationValidationPercentEncodedPath() throws UnknownFormatException, IOException, URISyntaxException {
         // the path of the sitemap URL is already percent-encoded and must not
         // be encoded a second time
