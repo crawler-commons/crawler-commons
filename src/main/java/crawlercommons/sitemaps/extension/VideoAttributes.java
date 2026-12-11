@@ -438,8 +438,29 @@ public class VideoAttributes extends ExtensionMetadata {
         isLive = live;
     }
 
-    public enum VideoPriceType {
-        own, rent
+    /**
+     * Specifies the purchase option. Supported values are "rent" and "own"
+     * (later renamed to "purchase"). If not specified, the default value is
+     * "own".
+     */
+    public enum VideoPriceType implements AliasedEnum<VideoPriceType> {
+        /** "own" or "purchase" is the default price type */
+        own("purchase"), rent;
+
+        private final String[] aliasNames;
+
+        VideoPriceType(String... aliasNames) {
+            this.aliasNames = aliasNames;
+        }
+
+        @Override
+        public String[] getAliasNames() {
+            return aliasNames;
+        }
+
+        public static VideoPriceType getDefault() {
+            return own;
+        }
     }
 
     public enum VideoPriceResolution {
@@ -531,7 +552,7 @@ public class VideoAttributes extends ExtensionMetadata {
      * Use &lt;video:content_segment_loc&gt; only in conjunction with
      * &lt;video:player_loc&gt;.
      * </p>
-     * 
+     *
      * <p>
      * If you publish your video as a series of raw videos (for example, if you
      * submit a full movie as a continuous series of shorter clips), you can use
@@ -542,7 +563,7 @@ public class VideoAttributes extends ExtensionMetadata {
      * It should not point to any Flash content.
      * </p>
      * </blockquote>
-     * 
+     *
      * (Source: <a href=
      * "https://www.google.com/schemas/sitemap-video/1.1/sitemap-video.xsd"
      * >sitemap-video.xsd</a>)
