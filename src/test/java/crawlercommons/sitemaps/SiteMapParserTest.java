@@ -789,6 +789,71 @@ public class SiteMapParserTest {
     }
 
     @Test
+    public void testFileLocationValidationEmptyPath() {
+        // a URL with an empty path is the same as one with the path "/"
+        SiteMap sitemap = new SiteMap("https://example.com/sitemap.xml");
+        assertTrue(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "https://example.com"));
+        assertTrue(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "https://example.com?page=2"));
+        assertFalse(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "http://example.com"));
+
+        // example from https://www.sitemaps.org/protocol.html#location
+        sitemap = new SiteMap("http://www.example.com:100/sitemap.xml");
+        assertTrue(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "http://www.example.com:100"));
+        assertFalse(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "http://www.example.com"));
+
+        sitemap = new SiteMap("https://example.com/catalog/sitemap.xml");
+        assertFalse(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "https://example.com"));
+    }
+
+    @Test
+    public void testFileLocationValidationNotAStringPrefix() {
+        // the host must match as a whole, not as a string prefix
+        assertFalse(SiteMapParser.urlIsValid("https://example.co", "https://example.com/"));
+        assertFalse(SiteMapParser.urlIsValid("https://example.com", "https://example.com.evil.org/"));
+        assertFalse(SiteMapParser.urlIsValid("https://example.com", "https://example.com@evil.org/"));
+        assertTrue(SiteMapParser.urlIsValid("https://example.com", "https://example.com/page.html"));
+
+        // a base path without a trailing slash matches whole path segments
+        assertFalse(SiteMapParser.urlIsValid("https://example.com/catalog", "https://example.com/catalogue/item"));
+        assertTrue(SiteMapParser.urlIsValid("https://example.com/catalog", "https://example.com/catalog/item"));
+        assertTrue(SiteMapParser.urlIsValid("https://example.com/catalog", "https://example.com/catalog"));
+
+        // dot segments cannot leave the base location
+        SiteMap sitemap = new SiteMap("https://example.com/catalog/sitemap.xml");
+        assertFalse(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "https://example.com/catalog/../admin/page.html"));
+        assertTrue(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "https://example.com/catalog/./page.html"));
+
+        // host and scheme are case-insensitive, a default port is the same as
+        // no port (RFC 3986, section 6.2.2.1 and 6.2.3)
+        assertTrue(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "HTTPS://Example.COM/catalog/page.html"));
+        assertTrue(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "https://example.com:443/catalog/page.html"));
+        assertFalse(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "https://example.com:8443/catalog/page.html"));
+
+        // the path is still compared case-sensitively and as it is encoded
+        assertFalse(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "https://example.com/Catalog/page.html"));
+    }
+
+    @Test
+    public void testFileLocationValidationInternationalizedHost() {
+        // the dotless i (U+0131) is not "i": its host is another one
+        // (xn--lnk-jua.example.com), even though String.equalsIgnoreCase()
+        // would match it with link.example.com
+        SiteMap sitemap = new SiteMap("https://link.example.com/sitemap.xml");
+        assertFalse(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "https://l\u0131nk.example.com/page.html"));
+        assertFalse(SiteMapParser.urlIsValid("https://l\u0131nk.example.com/", "https://link.example.com/page.html"));
+
+        // the sharp s (U+00DF) is "ss" in IDNA2003 but not in IDNA2008, where
+        // its host is xn--fa-hia.example
+        sitemap = new SiteMap("https://fass.example/sitemap.xml");
+        assertFalse(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "https://fa\u00df.example/page.html"));
+
+        // a host name with non-ASCII characters must be the same string
+        sitemap = new SiteMap("https://b\u00fccher.example/sitemap.xml");
+        assertTrue(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "https://b\u00fccher.example/page.html"));
+        assertFalse(SiteMapParser.urlIsValid(sitemap.getBaseUrl(), "https://bucher.example/page.html"));
+    }
+
+    @Test
     public void testFileLocationValidationPercentEncodedPath() throws UnknownFormatException, IOException, URISyntaxException {
         // the path of the sitemap URL is already percent-encoded and must not
         // be encoded a second time
