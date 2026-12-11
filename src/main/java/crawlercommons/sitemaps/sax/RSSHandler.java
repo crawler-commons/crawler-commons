@@ -34,6 +34,7 @@ import crawlercommons.sitemaps.AbstractSiteMap;
 import crawlercommons.sitemaps.SiteMap;
 import crawlercommons.sitemaps.SiteMapURL;
 import crawlercommons.sitemaps.AbstractSiteMap.SitemapType;
+import crawlercommons.utils.URLUtils;
 
 /**
  * Parse XML document which is assumed to be in RSS format. RSS 2.0 example:
@@ -162,7 +163,7 @@ class RSSHandler extends DelegatorHandler {
         }
         try {
             // check that the value is a valid URL
-            URL url = sitemap.getUrl().toURI().resolve(value).toURL();
+            URL url = URLUtils.resolve(sitemap.getUrl(), value);
             String urlFiltered = urlFilter.apply(url.toString());
             if (urlFiltered == null) {
                 LOG.debug("Filtered URL {}", value);

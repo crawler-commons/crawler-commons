@@ -710,6 +710,31 @@ public class SiteMapParserTest {
         assertEquals(1, ((SiteMap) asm).getSiteMapUrls().size());
     }
 
+    /**
+     * Relative links in RSS items are resolved browser-style (pure query and
+     * leading colon), see #636.
+     */
+    @Test
+    public void testRSSRelativeLinks() throws UnknownFormatException, IOException, URISyntaxException {
+        SiteMapParser parser = new SiteMapParser();
+        URL url = new URI("http://www.example.com/news/feed.rss").toURL();
+        StringBuilder scontent = new StringBuilder(1024);
+        scontent.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>") //
+                        .append("<rss version=\"2.0\"><channel><title>Example</title>") //
+                        .append("<item><link>?page=2</link></item>") //
+                        .append("<item><link>:colon</link></item>") //
+                        .append("<item><link>article.html</link></item>") //
+                        .append("</channel></rss>");
+        byte[] content = scontent.toString().getBytes(UTF_8);
+        AbstractSiteMap asm = parser.parseSiteMap("application/rss+xml", content, url);
+        assertSame(SitemapType.RSS, asm.getType(), "Not an RSS");
+        Iterator<SiteMapURL> it = ((SiteMap) asm).getSiteMapUrls().iterator();
+        assertEquals("http://www.example.com/news/feed.rss?page=2", it.next().getUrl().toString());
+        assertEquals("http://www.example.com/news/:colon", it.next().getUrl().toString());
+        assertEquals("http://www.example.com/news/article.html", it.next().getUrl().toString());
+        assertFalse(it.hasNext());
+    }
+
     @Test
     public void testRSSPubDate() throws UnknownFormatException, IOException, URISyntaxException {
         SiteMapParser parser = new SiteMapParser();
