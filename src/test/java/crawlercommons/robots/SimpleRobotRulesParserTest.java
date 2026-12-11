@@ -93,6 +93,74 @@ public class SimpleRobotRulesParserTest {
     }
 
     @ParameterizedTest
+    @CsvSource(delimiter = '|', value = { //
+                    "Disallow: /index.html|http://www.fict.com/|True", //
+                    "Disallow: /index.html|http://www.fict.com/index.html|False", //
+                    "Disallow: /a/index.html|http://www.fict.com/a/|True", //
+                    "Disallow: /a/index.html|http://www.fict.com/a/index.html|False", //
+                    "Disallow: /myindex.html|http://www.fict.com/my|True", //
+                    "Disallow: /myindex.html|http://www.fict.com/myindex.html|False", //
+                    "Disallow: /*index.html|http://www.fict.com/|True", //
+                    "Disallow: /*index.html|http://www.fict.com/a/b|True", //
+                    "Disallow: /*index.html|http://www.fict.com/a/index.html|False", //
+                    "Disallow: *index.html|http://www.fict.com/x|True" })
+    void testIndexHtmlFallbackNotAppliedToDisallow(String rule, String urlStr, boolean isAllowed) {
+        final String robotsTxt = "User-agent: *" + CRLF //
+                        + rule + CRLF;
+        BaseRobotRules rules = createRobotRules("anybot", robotsTxt);
+        assertEquals(isAllowed, rules.isAllowed(urlStr));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = { //
+                    "Allow: /index.html|http://www.fict.com/|True", //
+                    "Allow: /index.html|http://www.fict.com/other|False", //
+                    "Allow: /a/index.html|http://www.fict.com/a/|True", //
+                    "Allow: /a/index.html|http://www.fict.com/a/index.htm|False", //
+                    "Allow: /a/index.html|http://www.fict.com/a/index.html|True", //
+                    "Allow: /index.html*|http://www.fict.com/|True", //
+                    "Allow: /*index.html|http://www.fict.com/|False", //
+                    "Allow: /*index.html|http://www.fict.com/a/b|False", //
+                    "Allow: /myindex.html|http://www.fict.com/my|False", //
+                    "Allow: /myindex.html|http://www.fict.com/myindex.html|True", //
+                    "Allow: /index.htmfoo|http://www.fict.com/|True", //
+                    "Allow: /a/index.html$|http://www.fict.com/a/|True", //
+                    "Allow: /a/index.html?x=1|http://www.fict.com/a/|True", //
+                    "Allow: /index.html/index.html|http://www.fict.com/|False", //
+                    "Allow: /index.html/index.html|http://www.fict.com/index.html/|True", //
+                    "Allow: /index.html|http://www.fict.com/?q=1|False", //
+                    "Allow: /a/index.html?r=/b|http://www.fict.com/a/|False", //
+                    "Allow: /*/index.html|http://www.fict.com/a/b/|True", //
+                    "Allow: /*/index.html|http://www.fict.com/|False", //
+                    "Allow: /index.htm|http://www.fict.com/|True", //
+                    "Allow: *index.html|http://www.fict.com/x|False" })
+    void testIndexHtmlFallbackAppliedToAllowOnly(String rule, String urlStr, boolean isAllowed) {
+        final String robotsTxt = "User-agent: *" + CRLF //
+                        + rule + CRLF //
+                        + "Disallow: /" + CRLF;
+        BaseRobotRules rules = createRobotRules("anybot", robotsTxt);
+        assertEquals(isAllowed, rules.isAllowed(urlStr));
+    }
+
+    @Test
+    void testIndexHtmlFallbackAllowWinsTie() {
+        final String robotsTxt = "User-agent: *" + CRLF //
+                        + "Allow: /index.html" + CRLF //
+                        + "Disallow: /$" + CRLF;
+        BaseRobotRules rules = createRobotRules("anybot", robotsTxt);
+        assertTrue(rules.isAllowed("http://www.fict.com/"));
+    }
+
+    @Test
+    void testIndexHtmlFallbackLongerDisallowWins() {
+        final String robotsTxt = "User-agent: *" + CRLF //
+                        + "Allow: /index.html" + CRLF //
+                        + "Disallow: /*$" + CRLF;
+        BaseRobotRules rules = createRobotRules("anybot", robotsTxt);
+        assertFalse(rules.isAllowed("http://www.fict.com/"));
+    }
+
+    @ParameterizedTest
     @CsvSource({ "False, http://www.fict.com/fish", //
                     "False, http://www.fict.com/fish.html", //
                     "False, http://www.fict.com/fish/salmon.html", //
