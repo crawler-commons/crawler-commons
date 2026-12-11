@@ -9,6 +9,23 @@ import crawlercommons.url.CrawlerURL;
 public class URLUtils {
 
     /**
+     * Checks whether a string, e.g. a host name, contains only ASCII
+     * characters.
+     * 
+     * @param str
+     *            the string to check
+     * @return true if all characters are ASCII or the string is empty
+     */
+    public static boolean isAscii(String str) {
+        for (int i = 0; i < str.length(); i++) {
+            if (str.charAt(i) > 127) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * Resolves a URL against a base URL.
      * 
      * <p>

@@ -43,6 +43,7 @@ import org.slf4j.LoggerFactory;
 
 import crawlercommons.filters.URLFilter;
 import crawlercommons.url.CrawlerURL;
+import crawlercommons.utils.URLUtils;
 import crawlercommons.utils.idn.IdnConverter;
 import crawlercommons.utils.idn.IdnConverters;
 
@@ -146,16 +147,6 @@ public class BasicURLNormalizer extends URLFilter {
 
     private static boolean isHexCharacter(int c) {
         return (0x41 <= c && c <= 0x46) || (0x61 <= c && c <= 0x66) || (0x30 <= c && c <= 0x39);
-    }
-
-    private static boolean isAscii(String str) {
-        char[] chars = str.toCharArray();
-        for (char c : chars) {
-            if (c > 127) {
-                return false;
-            }
-        }
-        return true;
     }
 
     /** ACE prefix of Punycode labels, cf. RFC 3490 and RFC 5890 */
@@ -751,7 +742,7 @@ public class BasicURLNormalizer extends URLFilter {
          * are left as is in PUNYCODE mode, and in UNICODE mode Punycode
          * labels are decoded only if the round trip succeeds.
          */
-        if (!isAscii(host)) {
+        if (!URLUtils.isAscii(host)) {
             if (this.idnNormalization != IdnNormalization.NONE) {
                 host = normalizeIdn(host);
             }

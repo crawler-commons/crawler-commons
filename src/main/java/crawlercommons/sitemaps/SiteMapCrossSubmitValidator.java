@@ -96,7 +96,7 @@ public class SiteMapCrossSubmitValidator {
      */
     public static void validateSiteMapURLs(SiteMap sitemap) {
         LOG.debug("Validating sitemap URLs for prefix {}", sitemap.getBaseUrl());
-        validateSiteMapURLs(sitemap, (URL url) -> SiteMapParser.urlIsValid(sitemap.getBaseUrl(), url.toString()));
+        validateSiteMapURLs(sitemap, (URL url) -> SiteMapParser.urlIsValid(sitemap, url.toString()));
     }
 
     /**

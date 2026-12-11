@@ -17,13 +17,16 @@
 package crawlercommons.utils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 
@@ -43,5 +46,15 @@ public class URLUtilsTest {
         URL resolvedUrl = URLUtils.resolve(baseUrl, spec);
         assertNotNull(resolvedUrl);
         assertEquals(expected, resolvedUrl.toString());
+    }
+
+    @Test
+    void testIsAscii() {
+        assertTrue(URLUtils.isAscii(""));
+        assertTrue(URLUtils.isAscii("www.example.com"));
+        assertTrue(URLUtils.isAscii("\u007f"));
+        assertFalse(URLUtils.isAscii("\u0080"));
+        assertFalse(URLUtils.isAscii("b\u00fccher.example"));
+        assertFalse(URLUtils.isAscii("\ud83d\ude00.example"));
     }
 }

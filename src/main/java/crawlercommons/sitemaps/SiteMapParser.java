@@ -61,6 +61,7 @@ import crawlercommons.sitemaps.AbstractSiteMap.SitemapType;
 import crawlercommons.sitemaps.extension.Extension;
 import crawlercommons.sitemaps.sax.DelegatorHandler;
 import crawlercommons.sitemaps.sax.UrlLimitExceededException;
+import crawlercommons.utils.URLUtils;
 
 public class SiteMapParser {
     public static final Logger LOG = LoggerFactory.getLogger(SiteMapParser.class);
@@ -663,7 +664,7 @@ public class SiteMapParser {
             }
             try {
                 URL url = new URI(urlFiltered).toURL();
-                boolean valid = urlIsValid(textSiteMap.getBaseUrl(), url.toString());
+                boolean valid = urlIsValid(textSiteMap, url.toString());
                 if (valid || !strict) {
                     if (i >= maxUrls) {
                         LOG.warn("Truncated sitemap {}: more than {} URLs", sitemapUrl, maxUrls);
@@ -892,12 +893,28 @@ public class SiteMapParser {
      * @return true if testUrl is under sitemapBaseUrl, false otherwise
      */
     public static boolean urlIsValid(String sitemapBaseUrl, String testUrl) {
-        URL base;
-        URL test;
-        try {
-            base = new URI(sitemapBaseUrl).normalize().toURL();
-            test = new URI(testUrl).normalize().toURL();
-        } catch (IllegalArgumentException | MalformedURLException | URISyntaxException e) {
+        return urlIsValid(parseUrl(sitemapBaseUrl), testUrl);
+    }
+
+    /**
+     * Check whether the testUrl is under the base URL of the sitemap, see
+     * {@link #urlIsValid(String, String)}. The base URL is parsed only once per
+     * sitemap, not again for every URL.
+     * 
+     * @param sitemap
+     *            the sitemap
+     * @param testUrl
+     *            the URL to be tested
+     * @return true if testUrl is under the base URL of the sitemap, false
+     *         otherwise
+     */
+    public static boolean urlIsValid(SiteMap sitemap, String testUrl) {
+        return urlIsValid(sitemap.getParsedBaseUrl(), testUrl);
+    }
+
+    private static boolean urlIsValid(URL base, String testUrl) {
+        URL test = parseUrl(testUrl);
+        if (base == null || test == null) {
             return false;
         }
         if (!base.getProtocol().toLowerCase(Locale.ROOT).equals(test.getProtocol().toLowerCase(Locale.ROOT)) //
@@ -917,6 +934,17 @@ public class SiteMapParser {
         return testPath.startsWith(basePath);
     }
 
+    /**
+     * @return the normalized URL, or null if it cannot be parsed
+     */
+    static URL parseUrl(String url) {
+        try {
+            return new URI(url).normalize().toURL();
+        } catch (IllegalArgumentException | MalformedURLException | URISyntaxException e) {
+            return null;
+        }
+    }
+
     private static int effectivePort(URL url) {
         return url.getPort() == -1 ? url.getDefaultPort() : url.getPort();
     }
@@ -930,18 +958,9 @@ public class SiteMapParser {
      * differently (the sharp s, U+00DF, is "ss" only in IDNA2003).
      */
     private static boolean sameHost(String a, String b) {
-        if (isAscii(a) && isAscii(b)) {
+        if (URLUtils.isAscii(a) && URLUtils.isAscii(b)) {
             return a.toLowerCase(Locale.ROOT).equals(b.toLowerCase(Locale.ROOT));
         }
         return a.equals(b);
-    }
-
-    private static boolean isAscii(String str) {
-        for (int i = 0; i < str.length(); i++) {
-            if (str.charAt(i) >= 0x80) {
-                return false;
-            }
-        }
-        return true;
     }
 }

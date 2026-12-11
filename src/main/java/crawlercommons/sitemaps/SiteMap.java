@@ -34,6 +34,9 @@ public class SiteMap extends AbstractSiteMap {
      */
     private String baseUrl;
 
+    /** The parsed base URL, or null if there is none or it cannot be parsed */
+    private URL parsedBaseUrl;
+
     /** URLs found in this Sitemap */
     private List<SiteMapURL> urlList;
 
@@ -133,6 +136,7 @@ public class SiteMap extends AbstractSiteMap {
         } catch (URISyntaxException e) {
             baseUrl = sitemapUrl.toString();
         }
+        parsedBaseUrl = SiteMapParser.parseUrl(baseUrl);
     }
 
     /**
@@ -140,6 +144,10 @@ public class SiteMap extends AbstractSiteMap {
      */
     public String getBaseUrl() {
         return baseUrl;
+    }
+
+    URL getParsedBaseUrl() {
+        return parsedBaseUrl;
     }
 
     /**
