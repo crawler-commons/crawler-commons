@@ -1,6 +1,7 @@
 Crawler-Commons Change Log
 
 Current Development 1.7-SNAPSHOT (yyyy-mm-dd)
+- [Sitemaps] Compare the URL parts in urlIsValid, not string prefixes. Note: a URL which cannot be parsed is now not valid (bardrop) #637, #641
 - [Sitemaps] Allow "purchase" and "own" as variant values of the video sitemap attribute "price type" (sebastian-nagel, Richard Zowalla) #222, #543, #623
 - [Sitemaps] Do not percent-encode the sitemap base URL a second time (bardrop) #635
 - [Robots.txt] Match the last piece before $ at the end of the path (bardrop, sebastian-nagel) #632, #633
