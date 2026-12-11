@@ -1653,7 +1653,7 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
                             break;
                         }
                         location = URLDecoder.decode(location, "UTF-8");
-                        u = u.toURI().resolve(location).toURL();
+                        u = URLUtils.resolve(u, location);
                         if (redirects == maxRedirects) {
                             System.out.println("Reached maximum of " + maxRedirects + " redirects, not following redirect to " + u.toString());
                             rules = parser.failedFetch(code);
