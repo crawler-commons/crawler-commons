@@ -118,14 +118,14 @@ public class SimpleRobotRulesParserTest {
                     "Allow: /a/index.html|http://www.fict.com/a/|True", //
                     "Allow: /a/index.html|http://www.fict.com/a/index.htm|False", //
                     "Allow: /a/index.html|http://www.fict.com/a/index.html|True", //
-                    "Allow: /index.html*|http://www.fict.com/|True", //
+                    "Allow: /index.html*|http://www.fict.com/|False", //
                     "Allow: /*index.html|http://www.fict.com/|False", //
                     "Allow: /*index.html|http://www.fict.com/a/b|False", //
                     "Allow: /myindex.html|http://www.fict.com/my|False", //
                     "Allow: /myindex.html|http://www.fict.com/myindex.html|True", //
-                    "Allow: /index.htmfoo|http://www.fict.com/|True", //
+                    "Allow: /index.htmfoo|http://www.fict.com/|False", //
                     "Allow: /a/index.html$|http://www.fict.com/a/|True", //
-                    "Allow: /a/index.html?x=1|http://www.fict.com/a/|True", //
+                    "Allow: /a/index.html?x=1|http://www.fict.com/a/|False", //
                     "Allow: /index.html/index.html|http://www.fict.com/|False", //
                     "Allow: /index.html/index.html|http://www.fict.com/index.html/|True", //
                     "Allow: /index.html|http://www.fict.com/?q=1|False", //
@@ -133,7 +133,10 @@ public class SimpleRobotRulesParserTest {
                     "Allow: /*/index.html|http://www.fict.com/a/b/|True", //
                     "Allow: /*/index.html|http://www.fict.com/|False", //
                     "Allow: /index.htm|http://www.fict.com/|True", //
-                    "Allow: *index.html|http://www.fict.com/x|False" })
+                    "Allow: *index.html|http://www.fict.com/x|False", //
+                    "Allow: /index.htm$|http://www.fict.com/|True", //
+                    "Allow: /index.html.it$|http://www.fict.com/|False", //
+                    "Allow: /index.html.it$|http://www.fict.com/index.html.it|True" })
     void testIndexHtmlFallbackAppliedToAllowOnly(String rule, String urlStr, boolean isAllowed) {
         final String robotsTxt = "User-agent: *" + CRLF //
                         + rule + CRLF //
