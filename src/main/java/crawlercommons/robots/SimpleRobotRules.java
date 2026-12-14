@@ -312,13 +312,13 @@ public class SimpleRobotRules extends BaseRobotRules {
                  * found MUST be used. The most specific match is the match that
                  * has the most octets."
                  */
-                String pattern = rule._prefix.endsWith("$") ? rule._prefix.substring(0, rule._prefix.length() - 1) : rule._prefix;
-                if (rule.isAllow() && (pattern.endsWith("/index.htm") || pattern.endsWith("/index.html"))) {
-                    matchLength = ruleMatches(pathWithQuery, pattern.substring(0, pattern.lastIndexOf('/') + 1) + "$");
-                    if (matchLength == -1) {
-                        continue;
+                if (rule.isAllow() && pathWithQuery.endsWith("/")) {
+                    String pattern = rule._prefix.endsWith("$") ? rule._prefix.substring(0, rule._prefix.length() - 1) : rule._prefix;
+                    if (pattern.endsWith("/index.htm") || pattern.endsWith("/index.html")) {
+                        matchLength = ruleMatches(pathWithQuery, pattern.substring(0, pattern.lastIndexOf('/') + 1) + "$");
                     }
-                } else {
+                }
+                if (matchLength == -1) {
                     continue;
                 }
             }
