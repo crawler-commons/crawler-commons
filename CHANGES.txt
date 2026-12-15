@@ -1,6 +1,7 @@
 Crawler-Commons Change Log
 
 Current Development 1.7-SNAPSHOT (yyyy-mm-dd)
+- [Sitemaps] RSS: do not use the channel's link and pubDate for the first item (bardrop) #653, #654
 - [BasicURLNormalizer] Keep path segments starting with two dots after a leading /.. (Vu Tien Trinh) #650
 - [Sitemaps] Skip URLs longer than 2048 characters, configurable by SiteMapParser.setMaxUrlLength(int) (Richard Zowalla) #638, #649
 - [URLUtils] Keep a query-only link whose base file name has a colon (bardrop, sebastian-nagel) #647
