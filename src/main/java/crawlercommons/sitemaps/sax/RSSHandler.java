@@ -84,6 +84,7 @@ class RSSHandler extends DelegatorHandler {
     private SiteMap sitemap;
     private URL locURL;
     private ZonedDateTime lastMod;
+    private boolean guidIsPermaLink;
     boolean valid;
 
     RSSHandler(URL url, LinkedList<String> elementStack, boolean strict) {
@@ -105,6 +106,9 @@ class RSSHandler extends DelegatorHandler {
             // of the channel image) for an item without <link> or <pubDate>
             locURL = null;
             lastMod = null;
+        } else if ("guid".equals(localName)) {
+            // isPermaLink is optional, its default value is true
+            guidIsPermaLink = !"false".equalsIgnoreCase(attributes.getValue("isPermaLink"));
         }
     }
 
@@ -117,13 +121,14 @@ class RSSHandler extends DelegatorHandler {
     @Override
     public void endElement(String uri, String localName, String qName) throws SAXException {
         if ("link".equals(localName)) {
-            setLocURL();
+            setLocURL(false);
         } else if ("guid".equals(localName)) {
             // accept as link if
             // - a valid absolute URL (not a URN, UUID or similar)
+            // - or a relative URL if the guid is a permalink
             // - and no <link> found yet
             if (locURL == null) {
-                setLocURL();
+                setLocURL(!guidIsPermaLink);
             }
             resetCharacterBuffer();
         } else if ("item".equals(localName)) {
@@ -158,7 +163,7 @@ class RSSHandler extends DelegatorHandler {
         return sitemap;
     }
 
-    private void setLocURL() {
+    private void setLocURL(boolean absoluteOnly) {
         String loc = getAndResetCharacterBuffer();
         if (loc == null) {
             return;
@@ -168,6 +173,11 @@ class RSSHandler extends DelegatorHandler {
             return;
         }
         try {
+            if (absoluteOnly && !new URI(value).isAbsolute()) {
+                // not a permalink: may not be assumed to be a URL
+                LOG.debug("Skipped guid, not a permalink and not an absolute URL: [{}]", value);
+                return;
+            }
             // check that the value is a valid URL
             URL url = URLUtils.resolve(sitemap.getUrl(), value);
             String urlFiltered = urlFilter.apply(url.toString());
