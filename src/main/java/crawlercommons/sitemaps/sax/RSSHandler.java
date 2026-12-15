@@ -100,6 +100,12 @@ class RSSHandler extends DelegatorHandler {
      */
     @Override
     public void startElement(String uri, String localName, String qName, Attributes attributes) throws SAXException {
+        if ("item".equals(localName)) {
+            // do not use the <link> or <pubDate> of the channel (or the <link>
+            // of the channel image) for an item without <link> or <pubDate>
+            locURL = null;
+            lastMod = null;
+        }
     }
 
     /*
