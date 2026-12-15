@@ -64,7 +64,10 @@ public class URLUtils {
                 if (basePath != null && !basePath.isEmpty()) {
                     int lastSlash = basePath.lastIndexOf('/');
                     if (lastSlash > -1 && lastSlash < (basePath.length() - 1)) {
-                        resolvedSpec = basePath.substring(lastSlash + 1) + spec;
+                        // Prepend "./" as well: a file component with a
+                        // colon (e.g. "Special:NewPages") would otherwise be
+                        // read as a URI scheme.
+                        resolvedSpec = "./" + basePath.substring(lastSlash + 1) + spec;
                     }
                 }
             }
