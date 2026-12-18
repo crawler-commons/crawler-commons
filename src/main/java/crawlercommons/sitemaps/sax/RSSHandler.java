@@ -177,7 +177,7 @@ class RSSHandler extends DelegatorHandler {
 
     private void maybeAddSiteMapUrl() throws UrlLimitExceededException {
         if (locURL != null) {
-            boolean valid = urlIsValid(sitemap.getBaseUrl(), locURL.toString());
+            boolean valid = urlIsValid(sitemap, locURL.toString());
             if (!isStrict() || valid) {
                 checkAndIncrementURLCount();
                 SiteMapURL sUrl = new SiteMapURL(locURL, valid);

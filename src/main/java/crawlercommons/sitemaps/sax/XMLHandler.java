@@ -178,7 +178,7 @@ class XMLHandler extends DelegatorHandler {
         try {
             // check that the value is a valid URL
             URL locURL = new URI(urlFiltered).toURL();
-            boolean valid = urlIsValid(sitemap.getBaseUrl(), locURL.toString());
+            boolean valid = urlIsValid(sitemap, locURL.toString());
             if (valid || !isStrict()) {
                 checkAndIncrementURLCount();
                 SiteMapURL sUrl = new SiteMapURL(locURL, valid);

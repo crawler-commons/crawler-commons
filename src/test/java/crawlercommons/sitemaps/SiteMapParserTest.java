@@ -854,6 +854,19 @@ public class SiteMapParserTest {
     }
 
     @Test
+    public void testFileLocationValidationSiteMap() {
+        SiteMap sitemap = new SiteMap("https://example.com/catalog/sitemap.xml");
+        assertTrue(SiteMapParser.urlIsValid(sitemap, "https://example.com/catalog/page.html"));
+        assertTrue(SiteMapParser.urlIsValid(sitemap, "HTTPS://Example.COM:443/catalog/./page.html"));
+        assertFalse(SiteMapParser.urlIsValid(sitemap, "https://example.com/catalog/../admin/page.html"));
+        assertFalse(SiteMapParser.urlIsValid(sitemap, "page.html"));
+
+        // a sitemap without a valid URL has no base URL
+        assertFalse(SiteMapParser.urlIsValid(new SiteMap("sitemap.xml"), "https://example.com/catalog/page.html"));
+        assertFalse(SiteMapParser.urlIsValid(new SiteMap(), "https://example.com/catalog/page.html"));
+    }
+
+    @Test
     public void testFileLocationValidationPercentEncodedPath() throws UnknownFormatException, IOException, URISyntaxException {
         // the path of the sitemap URL is already percent-encoded and must not
         // be encoded a second time

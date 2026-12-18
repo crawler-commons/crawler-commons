@@ -43,6 +43,7 @@ import org.apache.commons.io.input.BoundedInputStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import crawlercommons.utils.URLUtils;
 import crawlercommons.utils.idn.IdnConverter;
 import crawlercommons.utils.idn.IdnConverters;
 
@@ -477,7 +478,7 @@ public class EffectiveTldFinder {
             start = pos + 1;
         }
         String domainSegment = hostname.substring(start, etldStartPos);
-        if (!EffectiveTLD.isAscii(domainSegment)) {
+        if (!URLUtils.isAscii(domainSegment)) {
             try {
                 idnConverter.toASCII(domainSegment);
             } catch (IllegalArgumentException e) {
@@ -759,7 +760,7 @@ public class EffectiveTldFinder {
             String[] parts = idn.split(DOT_REGEX);
             String[] var = new String[parts.length];
             for (int i = 0; i < parts.length; i++) {
-                if (!isAscii(parts[i])) {
+                if (!URLUtils.isAscii(parts[i])) {
                     var[i] = idnConverter.toASCII(parts[i]);
                 }
             }
@@ -797,20 +798,10 @@ public class EffectiveTldFinder {
          *             if the input contains prohibited characters
          */
         private String asciiConvert(String str) throws IllegalArgumentException {
-            if (isAscii(str)) {
+            if (URLUtils.isAscii(str)) {
                 return str.toLowerCase(Locale.ROOT);
             }
             return idnConverter.toASCII(str);
-        }
-
-        private static boolean isAscii(String str) {
-            char[] chars = str.toCharArray();
-            for (char c : chars) {
-                if (c > 127) {
-                    return false;
-                }
-            }
-            return true;
         }
 
         /**
