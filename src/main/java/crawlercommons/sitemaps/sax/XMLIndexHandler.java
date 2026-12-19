@@ -134,12 +134,12 @@ class XMLIndexHandler extends DelegatorHandler {
             return;
         }
         String value = stripAllBlank(loc);
-        String urlFiltered = urlFilter.apply(value);
-        if (urlFiltered == null) {
-            LOG.debug("Filtered URL {}", value);
-            return;
-        }
         try {
+            String urlFiltered = urlFilter.apply(value);
+            if (urlFiltered == null) {
+                LOG.debug("Filtered URL {}", value);
+                return;
+            }
             // check that the value is a valid URL
             URL locURL = new URI(urlFiltered).toURL();
             checkAndIncrementURLCount();
@@ -149,10 +149,11 @@ class XMLIndexHandler extends DelegatorHandler {
         } catch (IllegalArgumentException | MalformedURLException | URISyntaxException e) {
             LOG.trace("Don't create an entry with a bad URL", e);
             LOG.debug("Bad url: [{}]", value);
+        } finally {
+            loc = null;
+            locClosed = false;
+            lastMod = null;
         }
-        loc = null;
-        locClosed = false;
-        lastMod = null;
     }
 
     @Override

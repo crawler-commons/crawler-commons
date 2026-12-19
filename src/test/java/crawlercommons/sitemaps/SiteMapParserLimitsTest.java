@@ -19,6 +19,7 @@ package crawlercommons.sitemaps;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,6 +31,9 @@ import java.util.Locale;
 import java.util.zip.GZIPOutputStream;
 
 import org.junit.jupiter.api.Test;
+
+import crawlercommons.sitemaps.extension.Extension;
+import crawlercommons.sitemaps.extension.ExtensionMetadata;
 
 /**
  * Test that the limits on the number of URLs and the size of a sitemap are
@@ -373,6 +377,39 @@ public class SiteMapParserLimitsTest {
         assertTrue(asm.isIndex());
         assertEquals(1, ((SiteMapIndex) asm).getSitemaps().size());
         assertEquals(max, ((SiteMapIndex) asm).getSitemaps().iterator().next().getUrl().toString());
+    }
+
+    @Test
+    public void testMaxUrlLengthSkippedDataNotPassedOn() throws Exception {
+        // the data of a skipped URL must not be attached to the next URL
+        SiteMapParser parser = new SiteMapParser();
+        parser.enableExtensions();
+        String tooLong = urlOfLength(SiteMapParser.MAX_URL_LENGTH + 1);
+        byte[] xml = (XML_DECLARATION + "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"" //
+                        + " xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\">\n" //
+                        + " <url><loc>" + tooLong + "</loc><lastmod>2026-12-02</lastmod><changefreq>daily</changefreq><priority>0.9</priority>" //
+                        + "<image:image><image:loc>http://www.example.com/long.png</image:loc></image:image></url>\n" //
+                        + " <url><loc>http://www.example.com/2</loc></url>\n" //
+                        + "</urlset>").getBytes(UTF_8);
+        SiteMap sm = parse(parser, "text/xml", xml, "http://www.example.com/sitemap.xml");
+        assertEquals(1, sm.getSiteMapUrls().size());
+        SiteMapURL u = sm.getSiteMapUrls().iterator().next();
+        assertEquals("http://www.example.com/2", u.getUrl().toString());
+        assertNull(u.getLastModified());
+        assertNull(u.getChangeFrequency());
+        assertEquals(SiteMapURL.DEFAULT_PRIORITY, u.getPriority());
+        ExtensionMetadata[] images = u.getAttributesForExtension(Extension.IMAGE);
+        assertTrue(images == null || images.length == 0, "Image of skipped URL attached");
+
+        byte[] index = (XML_DECLARATION + "<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n" //
+                        + " <sitemap><loc>" + tooLong + "</loc><lastmod>2026-12-02</lastmod></sitemap>\n" //
+                        + " <sitemap><loc>http://www.example.com/sitemap2.xml</loc></sitemap>\n" //
+                        + "</sitemapindex>").getBytes(UTF_8);
+        SiteMapIndex smi = (SiteMapIndex) parser.parseSiteMap("text/xml", index, url("http://www.example.com/sitemapindex.xml"));
+        assertEquals(1, smi.getSitemaps().size());
+        AbstractSiteMap s = smi.getSitemaps().iterator().next();
+        assertEquals("http://www.example.com/sitemap2.xml", s.getUrl().toString());
+        assertNull(s.getLastModified());
     }
 
     @Test

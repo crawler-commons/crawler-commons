@@ -170,12 +170,12 @@ class XMLHandler extends DelegatorHandler {
         if (value == null || isAllBlank(value)) {
             return;
         }
-        String urlFiltered = urlFilter.apply(value);
-        if (urlFiltered == null) {
-            LOG.debug("Filtered URL {}", value);
-            return;
-        }
         try {
+            String urlFiltered = urlFilter.apply(value);
+            if (urlFiltered == null) {
+                LOG.debug("Filtered URL {}", value);
+                return;
+            }
             // check that the value is a valid URL
             URL locURL = new URI(urlFiltered).toURL();
             boolean valid = urlIsValid(sitemap, locURL.toString());
