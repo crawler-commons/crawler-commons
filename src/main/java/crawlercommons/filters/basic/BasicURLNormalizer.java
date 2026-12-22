@@ -537,7 +537,7 @@ public class BasicURLNormalizer extends URLFilter {
             // URI.normalize() does not normalize leading dot segments,
             // see also http://tools.ietf.org/html/rfc3986#section-5.2.4
             int start = 0;
-            while (path.startsWith("/..", start) && ((start + 3) == path.length() || path.charAt(3) == '/')) {
+            while (path.startsWith("/..", start) && ((start + 3) == path.length() || path.charAt(start + 3) == '/')) {
                 start += 3;
             }
             if (start > 0) {

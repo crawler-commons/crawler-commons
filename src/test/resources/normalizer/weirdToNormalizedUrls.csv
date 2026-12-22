@@ -120,6 +120,11 @@ http://foo.com/../aa/../foo.html, http://foo.com/foo.html
 http://foo.com/a..a/foo.html, http://foo.com/a..a/foo.html
 http://foo.com/a..a/../foo.html, http://foo.com/foo.html
 http://foo.com/foo.foo/../foo.html, http://foo.com/foo.html
+# Remove leading /.. segments but keep names that start with two dots.
+http://foo.com/../..bar/foo.html, http://foo.com/..bar/foo.html
+http://foo.com/../../..bar/foo.html?q=1, http://foo.com/..bar/foo.html?q=1
+http://foo.com/..bar/foo.html, http://foo.com/..bar/foo.html
+http://foo.com/../.., http://foo.com/
 http://foo.com//aa/bb/foo.html, http://foo.com/aa/bb/foo.html
 http://foo.com/aa//bb/foo.html, http://foo.com/aa/bb/foo.html
 http://foo.com/aa/bb//foo.html, http://foo.com/aa/bb/foo.html
