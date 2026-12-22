@@ -20,6 +20,7 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 11
+          cache: 'maven'
       - name: Build & test with Maven and coverage
         run: mvn -B --no-transfer-progress test
       - name: Post to Coveralls
