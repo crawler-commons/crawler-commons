@@ -37,3 +37,5 @@ black-table, https://example.org/product/red-table, https://example.org/product/
 //video.example.com/watch?product=23, https://example.org/product/red-table, https://video.example.com/watch?product=23
 https://video.example.com/watch?product=23, https://example.org/product/red-table, https://video.example.com/watch?product=23
 ./list.php, https://example.org/product/red-table, https://example.org/product/list.php
+?page=2, http://www.example.com/wiki/Special:NewPages, http://www.example.com/wiki/Special:NewPages?page=2
+?a=b, http://example.org/foo/a:b:c, http://example.org/foo/a:b:c?a=b
