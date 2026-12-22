@@ -1,6 +1,7 @@
 Crawler-Commons Change Log
 
 Current Development 1.7-SNAPSHOT (yyyy-mm-dd)
+- [Sitemaps] Skip URLs longer than 2048 characters, configurable by SiteMapParser.setMaxUrlLength(int) (Richard Zowalla) #638, #649
 - [URLUtils] Keep a query-only link whose base file name has a colon (bardrop, sebastian-nagel) #647
 - [Robots.txt] Apply the index.html fallback only to Allow rules whose last path segment is index.htm or index.html (CoGiang, sebastian-nagel, Richard Zowalla) #642
 - Use URLUtils.resolve(...) to resolve relative URLs in RSS feed links, sitemap namespaces and robots.txt redirects (Richard Zowalla) #636, #643

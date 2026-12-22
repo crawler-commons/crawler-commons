@@ -80,6 +80,15 @@ public class SiteMapParser {
     public static final int MAX_BYTES_ALLOWED = 52428800;
 
     /**
+     * Maximum length of URLs in sitemaps, see the
+     * <a href="https://www.sitemaps.org/protocol.html#locdef">definition of
+     * the &lt;loc&gt; element</a> and the maxLength restriction in the
+     * <a href="https://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">XML
+     * schema</a>.
+     */
+    public static final int MAX_URL_LENGTH = 2048;
+
+    /**
      * True (by default) meaning that invalid URLs should be rejected, as the
      * official docs allow the siteMapURLs to be only under the base URL:
      * https://www.sitemaps.org/protocol.html#location
@@ -123,6 +132,9 @@ public class SiteMapParser {
 
     /** Maximum size of a sitemap (uncompressed) in bytes. */
     private long maxBytes = MAX_BYTES_ALLOWED;
+
+    /** Maximum length of a URL in characters. */
+    private int maxUrlLength = MAX_URL_LENGTH;
 
     /**
      * SiteMapParser with strict location validation ({@link #isStrict()}) and not
@@ -333,6 +345,47 @@ public class SiteMapParser {
             throw new IllegalArgumentException("Max. number of bytes must be positive: " + maxBytes);
         }
         this.maxBytes = maxBytes;
+    }
+
+    /**
+     * @return the maximum length of a URL in characters, see
+     *         {@link #setMaxUrlLength(int)}
+     */
+    public int getMaxUrlLength() {
+        return maxUrlLength;
+    }
+
+    /**
+     * Set the maximum length of URLs found in sitemaps, sitemap indexes and
+     * feeds. Longer URLs are skipped. The length is checked before the URL
+     * filter (see {@link #setURLFilter(Function)}) is applied.
+     * 
+     * @param maxUrlLength
+     *            maximum length in characters, default is
+     *            {@link #MAX_URL_LENGTH}
+     * @throws IllegalArgumentException
+     *             if maxUrlLength is not a positive number
+     */
+    public void setMaxUrlLength(int maxUrlLength) {
+        if (maxUrlLength <= 0) {
+            throw new IllegalArgumentException("Max. URL length must be positive: " + maxUrlLength);
+        }
+        this.maxUrlLength = maxUrlLength;
+    }
+
+    /**
+     * Skip URLs exceeding the maximum length, then apply the URL filter.
+     * 
+     * @param url
+     *            URL found in a sitemap
+     * @return the filtered URL or null if the URL is skipped
+     */
+    private String filterUrl(String url) {
+        if (url.length() > maxUrlLength && url.strip().length() > maxUrlLength) {
+            LOG.debug("Skipped URL longer than {} characters: [{}]", maxUrlLength, url.substring(0, Math.min(1024, url.length())));
+            return null;
+        }
+        return urlFilter.apply(url);
     }
 
     /**
@@ -657,7 +710,7 @@ public class SiteMapParser {
             if (line.isEmpty()) {
                 continue;
             }
-            String urlFiltered = urlFilter.apply(line);
+            String urlFiltered = filterUrl(line);
             if (urlFiltered == null) {
                 LOG.info("Filtered url: [{}]", line.substring(0, Math.min(1024, line.length())));
                 continue;
@@ -809,7 +862,7 @@ public class SiteMapParser {
             handler.setAcceptedNamespaces(acceptedNamespaces);
         }
         handler.setExtensionNamespaces(extensionNamespaces);
-        handler.setURLFilter(urlFilter);
+        handler.setURLFilter(this::filterUrl);
         handler.setMaxUrls(maxUrls);
 
         try {

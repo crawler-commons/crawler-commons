@@ -19,6 +19,7 @@ package crawlercommons.sitemaps;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -31,10 +32,14 @@ import java.util.zip.GZIPOutputStream;
 
 import org.junit.jupiter.api.Test;
 
+import crawlercommons.sitemaps.extension.Extension;
+import crawlercommons.sitemaps.extension.ExtensionMetadata;
+
 /**
  * Test that the limits on the number of URLs and the size of a sitemap are
  * enforced, see {@link SiteMapParser#setMaxUrls(int)} and
- * {@link SiteMapParser#setMaxBytes(long)}.
+ * {@link SiteMapParser#setMaxBytes(long)}, and that overlong URLs are skipped,
+ * see {@link SiteMapParser#setMaxUrlLength(int)}.
  */
 public class SiteMapParserLimitsTest {
 
@@ -110,6 +115,7 @@ public class SiteMapParserLimitsTest {
         SiteMapParser parser = new SiteMapParser();
         assertEquals(50000, parser.getMaxUrls());
         assertEquals(52428800L, parser.getMaxBytes());
+        assertEquals(2048, parser.getMaxUrlLength());
     }
 
     @Test
@@ -117,6 +123,7 @@ public class SiteMapParserLimitsTest {
         SiteMapParser parser = new SiteMapParser();
         assertThrows(IllegalArgumentException.class, () -> parser.setMaxUrls(0));
         assertThrows(IllegalArgumentException.class, () -> parser.setMaxBytes(-1));
+        assertThrows(IllegalArgumentException.class, () -> parser.setMaxUrlLength(0));
     }
 
     @Test
@@ -317,6 +324,118 @@ public class SiteMapParserLimitsTest {
         AbstractSiteMap asm = partialParser.parseSiteMap("text/xml", content, url);
         assertTrue(asm.isIndex());
         assertEquals(2, ((SiteMapIndex) asm).getSitemaps().size());
+    }
+
+    /** URL with the given length in characters */
+    private static String urlOfLength(int length) {
+        String prefix = "http://www.example.com/";
+        return prefix + "a".repeat(length - prefix.length());
+    }
+
+    /**
+     * Assert that the sitemap holds only the first URL, and the second one is
+     * skipped
+     */
+    private static void assertOnlyUrl(String expected, SiteMap sm) {
+        assertEquals(1, sm.getSiteMapUrls().size(), "Overlong URL not skipped in " + sm.getType() + " sitemap");
+        assertEquals(expected, sm.getSiteMapUrls().iterator().next().getUrl().toString());
+    }
+
+    @Test
+    public void testMaxUrlLength() throws Exception {
+        SiteMapParser parser = new SiteMapParser();
+        String max = urlOfLength(SiteMapParser.MAX_URL_LENGTH);
+        String tooLong = urlOfLength(SiteMapParser.MAX_URL_LENGTH + 1);
+
+        byte[] xml = (XML_DECLARATION + "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n" //
+                        + " <url><loc>" + max + "</loc></url>\n" //
+                        + " <url><loc>" + tooLong + "</loc></url>\n" //
+        + "</urlset>").getBytes(UTF_8);
+        assertOnlyUrl(max, parse(parser, "text/xml", xml, "http://www.example.com/sitemap.xml"));
+        assertOnlyUrl(max, parse(parser, "application/gzip", gzip(xml), "http://www.example.com/sitemap.xml.gz"));
+
+        byte[] rss = (XML_DECLARATION + "<rss version=\"2.0\">\n<channel>\n<title>Test</title>\n<link>http://www.example.com/</link>\n" //
+                        + " <item><link>" + max + "</link></item>\n" //
+                        + " <item><link>" + tooLong + "</link></item>\n" //
+        + "</channel>\n</rss>").getBytes(UTF_8);
+        assertOnlyUrl(max, parse(parser, "application/rss+xml", rss, "http://www.example.com/feed.rss"));
+
+        byte[] atom = (XML_DECLARATION + "<feed xmlns=\"http://www.w3.org/2005/Atom\">\n<title>Test</title>\n" //
+                        + " <entry><link href=\"" + max + "\"/></entry>\n" //
+                        + " <entry><link href=\"" + tooLong + "\"/></entry>\n" //
+        + "</feed>").getBytes(UTF_8);
+        assertOnlyUrl(max, parse(parser, "application/atom+xml", atom, "http://www.example.com/feed.atom"));
+
+        byte[] text = (max + "\n" + tooLong + "\n").getBytes(UTF_8);
+        assertOnlyUrl(max, parse(parser, "text/plain", text, "http://www.example.com/sitemap.txt"));
+
+        byte[] index = (XML_DECLARATION + "<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n" //
+                        + " <sitemap><loc>" + max + "</loc></sitemap>\n" //
+                        + " <sitemap><loc>" + tooLong + "</loc></sitemap>\n" //
+        + "</sitemapindex>").getBytes(UTF_8);
+        AbstractSiteMap asm = parser.parseSiteMap("text/xml", index, url("http://www.example.com/sitemapindex.xml"));
+        assertTrue(asm.isIndex());
+        assertEquals(1, ((SiteMapIndex) asm).getSitemaps().size());
+        assertEquals(max, ((SiteMapIndex) asm).getSitemaps().iterator().next().getUrl().toString());
+    }
+
+    @Test
+    public void testMaxUrlLengthSkippedDataNotPassedOn() throws Exception {
+        // the data of a skipped URL must not be attached to the next URL
+        SiteMapParser parser = new SiteMapParser();
+        parser.enableExtensions();
+        String tooLong = urlOfLength(SiteMapParser.MAX_URL_LENGTH + 1);
+        byte[] xml = (XML_DECLARATION + "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"" //
+                        + " xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\">\n" //
+                        + " <url><loc>" + tooLong + "</loc><lastmod>2026-12-02</lastmod><changefreq>daily</changefreq><priority>0.9</priority>" //
+                        + "<image:image><image:loc>http://www.example.com/long.png</image:loc></image:image></url>\n" //
+                        + " <url><loc>http://www.example.com/2</loc></url>\n" //
+                        + "</urlset>").getBytes(UTF_8);
+        SiteMap sm = parse(parser, "text/xml", xml, "http://www.example.com/sitemap.xml");
+        assertEquals(1, sm.getSiteMapUrls().size());
+        SiteMapURL u = sm.getSiteMapUrls().iterator().next();
+        assertEquals("http://www.example.com/2", u.getUrl().toString());
+        assertNull(u.getLastModified());
+        assertNull(u.getChangeFrequency());
+        assertEquals(SiteMapURL.DEFAULT_PRIORITY, u.getPriority());
+        ExtensionMetadata[] images = u.getAttributesForExtension(Extension.IMAGE);
+        assertTrue(images == null || images.length == 0, "Image of skipped URL attached");
+
+        byte[] index = (XML_DECLARATION + "<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n" //
+                        + " <sitemap><loc>" + tooLong + "</loc><lastmod>2026-12-02</lastmod></sitemap>\n" //
+                        + " <sitemap><loc>http://www.example.com/sitemap2.xml</loc></sitemap>\n" //
+                        + "</sitemapindex>").getBytes(UTF_8);
+        SiteMapIndex smi = (SiteMapIndex) parser.parseSiteMap("text/xml", index, url("http://www.example.com/sitemapindex.xml"));
+        assertEquals(1, smi.getSitemaps().size());
+        AbstractSiteMap s = smi.getSitemaps().iterator().next();
+        assertEquals("http://www.example.com/sitemap2.xml", s.getUrl().toString());
+        assertNull(s.getLastModified());
+    }
+
+    @Test
+    public void testMaxUrlLengthSurroundingWhiteSpace() throws Exception {
+        // white space around the URL is not counted
+        SiteMapParser parser = new SiteMapParser();
+        String max = urlOfLength(SiteMapParser.MAX_URL_LENGTH);
+        byte[] xml = (XML_DECLARATION + "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n" //
+                        + " <url><loc>\n    " + max + "\n  </loc></url>\n" //
+        + "</urlset>").getBytes(UTF_8);
+        assertEquals(1, parse(parser, "text/xml", xml, "http://www.example.com/sitemap.xml").getSiteMapUrls().size());
+    }
+
+    @Test
+    public void testMaxUrlLengthConfigured() throws Exception {
+        SiteMapParser parser = new SiteMapParser();
+        parser.setMaxUrlLength(100);
+        byte[] text = (urlOfLength(100) + "\n" + urlOfLength(101) + "\n").getBytes(UTF_8);
+        assertOnlyUrl(urlOfLength(100), parse(parser, "text/plain", text, "http://www.example.com/sitemap.txt"));
+
+        // overlong URLs are not passed to the URL filter
+        parser.setURLFilter((String u) -> {
+            assertTrue(u.length() <= 100, "Overlong URL passed to filter");
+            return u;
+        });
+        assertOnlyUrl(urlOfLength(100), parse(parser, "text/plain", text, "http://www.example.com/sitemap.txt"));
     }
 
     private void assertSizeLimitExceeded(SiteMapParser parser, String contentType, byte[] content, String url) {
