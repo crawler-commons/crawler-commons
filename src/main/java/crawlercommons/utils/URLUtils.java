@@ -28,7 +28,8 @@ public class URLUtils {
     /**
      * Checks whether the first path segment of a URL specification contains a
      * colon, but the part before the colon is not a valid scheme according to
-     * RFC 3986, section 3.1.
+     * <a href="https://www.rfc-editor.org/info/rfc3986/#section-3.1">RFC 3986,
+     * section 3.1</a>.
      * 
      * <p>
      * Browsers and {@code java.net.URL} read such a specification as a relative
