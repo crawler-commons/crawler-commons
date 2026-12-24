@@ -1171,6 +1171,18 @@ public class SimpleRobotRulesParserTest {
     }
 
     @Test
+    void testSitemapUrlWithoutDirective() {
+        // a line holding only the URL of a sitemap keeps its scheme
+        final String simpleRobotsTxt = "User-agent: *" + CRLF //
+                        + "Disallow:" + CRLF //
+                        + "https://www.example.com/sitemap.xml" + CRLF //
+                        + "http://www.example.com/sitemap2.xml";
+
+        BaseRobotRules rules = createRobotRules("bot1", simpleRobotsTxt);
+        assertEquals(Arrays.asList("https://www.example.com/sitemap.xml", "http://www.example.com/sitemap2.xml"), rules.getSitemaps());
+    }
+
+    @Test
     void testRelativeSitemap() throws Exception {
         BaseRobotRules rules = createRobotRules("bot1", readFile("/robots/relative-sitemap-robots.txt"));
         assertEquals(1, rules.getSitemaps().size(), "Found sitemap");
