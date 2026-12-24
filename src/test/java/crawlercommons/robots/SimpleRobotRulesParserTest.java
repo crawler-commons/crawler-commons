@@ -2356,6 +2356,57 @@ public class SimpleRobotRulesParserTest {
         assertEquals(0, robotParser.getNumWarnings());
     }
 
+    @ParameterizedTest
+    @CsvSource({ // crawlDelayEndsGroup, robotName, isAllowed, crawlDelay
+                    "false, mybot, false, 10000", //
+                    "false, slurp, false, 5000", //
+                    "false, semrushbot, false, " + BaseRobotRules.UNSET_CRAWL_DELAY, //
+                    "true, mybot, true, 10000", //
+                    "true, slurp, true, 5000", //
+                    "true, semrushbot, false, " + BaseRobotRules.UNSET_CRAWL_DELAY })
+    void testCrawlDelayEndsGroup(boolean crawlDelayEndsGroup, String robotName, boolean isAllowed, long crawlDelay) {
+        final String robotsTxt = "User-agent: *" + CRLF //
+                        + "Disallow: /wp-admin/" + CRLF //
+                        + CRLF //
+                        + "User-agent: Slurp" + CRLF //
+                        + "Crawl-delay: 5" + CRLF //
+                        + "User-agent: *" + CRLF //
+                        + "Crawl-delay: 10" + CRLF //
+                        + "User-agent: SemrushBot" + CRLF //
+                        + "Disallow: /" + CRLF;
+
+        SimpleRobotRulesParser robotParser = new SimpleRobotRulesParser();
+        assertFalse(robotParser.isCrawlDelayEndsGroup());
+        robotParser.setCrawlDelayEndsGroup(crawlDelayEndsGroup);
+
+        BaseRobotRules rules = robotParser.parseContent(FAKE_ROBOTS_URL, robotsTxt.getBytes(UTF_8), "text/plain", Set.of(robotName));
+        assertEquals(isAllowed, rules.isAllowed("http://domain.com/some-article/"));
+        assertEquals(crawlDelay, rules.getCrawlDelay());
+        if (robotName.equals("mybot")) {
+            // the rules of all wildcard groups are merged
+            assertFalse(rules.isAllowed("http://domain.com/wp-admin/"));
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "false", "true" })
+    void testCrawlDelayEndsGroupRulesAfterCrawlDelay(boolean crawlDelayEndsGroup) throws Exception {
+        SimpleRobotRulesParser robotParser = new SimpleRobotRulesParser();
+        robotParser.setCrawlDelayEndsGroup(crawlDelayEndsGroup);
+
+        // rules following the Crawl-delay belong to the same group
+        byte[] robotsTxt = readFile("/robots/twitter.com-robots.txt");
+        BaseRobotRules rules = robotParser.parseContent("http://twitter.com/robots.txt", robotsTxt, "text/plain", Set.of("slurp"));
+        assertEquals(1000, rules.getCrawlDelay());
+        assertFalse(rules.isAllowed("http://twitter.com/someuser?page=2"));
+        assertFalse(rules.isAllowed("http://twitter.com/someuser/with_friends"));
+        assertTrue(rules.isAllowed("http://twitter.com/someuser"));
+
+        rules = robotParser.parseContent("http://twitter.com/robots.txt", robotsTxt, "text/plain", Set.of("msnbot"));
+        assertEquals(10000, rules.getCrawlDelay());
+        assertFalse(rules.isAllowed("http://twitter.com/someuser/with_friends"));
+    }
+
     private byte[] readFile(String filename) throws Exception {
         byte[] bigBuffer = new byte[100000];
         InputStream is = SimpleRobotRulesParserTest.class.getResourceAsStream(filename);

@@ -1,6 +1,7 @@
 Crawler-Commons Change Log
 
 Current Development 1.7-SNAPSHOT (yyyy-mm-dd)
+- [Robots.txt] Optionally let a User-agent line following a Crawl-delay start a new group, see SimpleRobotRulesParser.setCrawlDelayEndsGroup(boolean) (JaspreetSinghChahal, Richard Zowalla, Victor Studios) #631
 - [BasicURLNormalizer] Keep path segments starting with two dots after a leading /.. (Vu Tien Trinh) #650
 - [Sitemaps] Skip URLs longer than 2048 characters, configurable by SiteMapParser.setMaxUrlLength(int) (Richard Zowalla) #638, #649
 - [URLUtils] Keep a query-only link whose base file name has a colon (bardrop, sebastian-nagel) #647

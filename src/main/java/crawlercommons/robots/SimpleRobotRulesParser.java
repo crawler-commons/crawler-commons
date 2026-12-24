@@ -122,6 +122,12 @@ import crawlercommons.utils.URLUtils;
  * </p>
  * 
  * <p>
+ * Following RFC 9309, a crawl-delay between two user-agent lines does not
+ * separate groups of rules. See {@link #setCrawlDelayEndsGroup(boolean)} to
+ * change this.
+ * </p>
+ * 
+ * <p>
  * The second task of this class is to generate a set of rules if the fetching
  * of the <code>robots.txt</code> file fails. The {@link #failedFetch(int)}
  * method returns a predefined set of rules based on the given error code. If
@@ -640,6 +646,7 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
     private int _maxWarnings;
     private long _maxCrawlDelay;
     private boolean _exactUserAgentMatching;
+    private boolean _crawlDelayEndsGroup;
     private volatile Set<RobotsExtension> _enabledExtensions = Collections.emptySet();
     private volatile Map<String, RobotsExtension> _extensionDirectiveLookup = Collections.emptyMap();
 
@@ -970,6 +977,9 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
                     break;
 
                 case CRAWL_DELAY:
+                if (isCrawlDelayEndsGroup()) {
+                    parseState.setFinishedAgentFields(true);
+                }
                 handleCrawlDelay(parseState, token);
                 parseState.setAddingCrawlDelay(false);
                     break;
@@ -1535,6 +1545,48 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
      */
     public boolean isExactUserAgentMatching() {
         return _exactUserAgentMatching;
+    }
+
+    /**
+     * Set whether a <code>User-agent</code> line following a
+     * <code>Crawl-delay</code> starts a new group of rules.
+     * 
+     * <p>
+     * The Crawl-delay directive is not part of
+     * <a href="https://www.rfc-editor.org/rfc/rfc9309.html#section-2.2">RFC
+     * 9309</a>. By default, it does not have any influence on the grouping and
+     * both user-agents in the following example share the same rules, that is
+     * the entire site is disallowed for all crawlers:
+     * </p>
+     * 
+     * <pre>
+     * User-agent: *
+     * Crawl-delay: 10
+     * User-agent: badbot
+     * Disallow: /
+     * </pre>
+     * 
+     * <p>
+     * If enabled, the first group ends before the second user-agent line, and
+     * only <code>badbot</code> is disallowed. Rules following a Crawl-delay
+     * without a user-agent line in between still belong to the same group as the
+     * Crawl-delay.
+     * </p>
+     * 
+     * @param crawlDelayEndsGroup
+     *            if true, a user-agent line following a Crawl-delay starts a new
+     *            group. The default is false.
+     */
+    public void setCrawlDelayEndsGroup(boolean crawlDelayEndsGroup) {
+        _crawlDelayEndsGroup = crawlDelayEndsGroup;
+    }
+
+    /**
+     * @return whether a user-agent line following a Crawl-delay starts a new
+     *         group, see {@link #setCrawlDelayEndsGroup(boolean)}
+     */
+    public boolean isCrawlDelayEndsGroup() {
+        return _crawlDelayEndsGroup;
     }
 
     /**
