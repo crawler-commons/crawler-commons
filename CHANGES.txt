@@ -38,6 +38,7 @@ Current Development 1.7-SNAPSHOT (yyyy-mm-dd)
 - Publish nightly snapshoten (jnioche) #601
 - Use carbonrunner for gh workflows (jnioche) #557, #565
 - Enable Maven cache in GitHub workflow code_coverage (sebastian-nagel) #652
+- Add Aspen workflow to estimate the carbon footprint of GitHub Actions (Richard Zowalla) #657
 - Upgrade dependencies (dependabot) #573, #574, #575, #588, #605, #607, #610, #612, #614, #615, #630, #640
 - Upgrade Maven plugins (dependabot) #558, #560, #563, #567, #571, #577, #582, #583, #589, #598, #599, #600, #606, #618, #619, #620, #629, #646
 - Update changelog and sync with list of issues and PRs of milestone 1.7 (sebastian-nagel) #622
