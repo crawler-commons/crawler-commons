@@ -2,6 +2,7 @@ Crawler-Commons Change Log
 
 Current Development 1.7-SNAPSHOT (yyyy-mm-dd)
 - [Robots.txt] Optionally let a User-agent line following a Crawl-delay start a new group, see SimpleRobotRulesParser.setCrawlDelayEndsGroup(boolean) (JaspreetSinghChahal, Richard Zowalla, Victor Studios) #631
+- [Sitemaps] RSS: do not use the channel's link and pubDate for the first item (bardrop) #653, #654
 - [BasicURLNormalizer] Keep path segments starting with two dots after a leading /.. (Vu Tien Trinh) #650
 - [Sitemaps] Skip URLs longer than 2048 characters, configurable by SiteMapParser.setMaxUrlLength(int) (Richard Zowalla) #638, #649
 - [URLUtils] Keep a query-only link whose base file name has a colon (bardrop, sebastian-nagel) #647
@@ -39,6 +40,7 @@ Current Development 1.7-SNAPSHOT (yyyy-mm-dd)
 - Publish nightly snapshoten (jnioche) #601
 - Use carbonrunner for gh workflows (jnioche) #557, #565
 - Enable Maven cache in GitHub workflow code_coverage (sebastian-nagel) #652
+- Add Aspen workflow to estimate the carbon footprint of GitHub Actions (Richard Zowalla) #657
 - Upgrade dependencies (dependabot) #573, #574, #575, #588, #605, #607, #610, #612, #614, #615, #630, #640
 - Upgrade Maven plugins (dependabot) #558, #560, #563, #567, #571, #577, #582, #583, #589, #598, #599, #600, #606, #618, #619, #620, #629, #646
 - Update changelog and sync with list of issues and PRs of milestone 1.7 (sebastian-nagel) #622

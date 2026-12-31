@@ -771,6 +771,47 @@ public class SiteMapParserTest {
         }
     }
 
+    /**
+     * The &lt;link&gt; and &lt;pubDate&gt; of the RSS channel (or the
+     * &lt;link&gt; of the channel's &lt;image&gt;) must not be used for an item
+     * without &lt;link&gt; or &lt;pubDate&gt;
+     */
+    @Test
+    public void testRSSChannelLinkAndPubDateNotUsedForItem() throws UnknownFormatException, IOException, URISyntaxException {
+        SiteMapParser parser = new SiteMapParser();
+        String contentType = "text/xml";
+        URL url = new URI("http://www.example.com/rss.xml").toURL();
+        long pubDate = 1483619690000L; // Thu, 05 Jan 17 12:34:50 GMT
+        String channel = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\">\n<channel>\n" //
+                        + "<title>Main channel</title>\n" //
+                        + "<link>http://www.example.com/</link>\n" //
+                        + "<pubDate>Thu, 05 Jan 2017 12:34:50 GMT</pubDate>\n";
+        String image = "<image><url>http://www.example.com/logo.png</url><title>Main channel</title><link>http://www.example.com/about</link></image>\n";
+        String lastItem = "<item><title>News number 2</title><link>http://www.example.com/article_2</link></item>\n</channel>\n</rss>";
+
+        // no <link>, but a <guid> (a permalink by default)
+        String rss = channel + "<item><title>News number 1</title><guid>http://www.example.com/article_1</guid></item>\n" + lastItem;
+        AbstractSiteMap asm = parser.parseSiteMap(contentType, rss.getBytes(UTF_8), url);
+        assertEquals(pubDate, asm.getLastModified().getTime(), "channel pub date");
+        Iterator<SiteMapURL> it = ((SiteMap) asm).getSiteMapUrls().iterator();
+        assertPubDate("Guid instead of link", "article_1", null, it);
+        assertPubDate("Second item", "article_2", null, it);
+        assertFalse(it.hasNext());
+
+        // <link>, but no <pubDate>
+        rss = channel + "<item><title>News number 1</title><link>http://www.example.com/article_1</link></item>\n" + lastItem;
+        it = ((SiteMap) parser.parseSiteMap(contentType, rss.getBytes(UTF_8), url)).getSiteMapUrls().iterator();
+        assertPubDate("Missed pub date", "article_1", null, it);
+        assertPubDate("Second item", "article_2", null, it);
+        assertFalse(it.hasNext());
+
+        // neither <link> nor <guid>, after the channel's <image>
+        rss = channel + image + "<item><title>News number 1</title><description>No link</description></item>\n" + lastItem;
+        it = ((SiteMap) parser.parseSiteMap(contentType, rss.getBytes(UTF_8), url)).getSiteMapUrls().iterator();
+        assertPubDate("Item without link skipped", "article_2", null, it);
+        assertFalse(it.hasNext());
+    }
+
     @Test
     public void testPartialSitemapsAllowed() throws UnknownFormatException, IOException, URISyntaxException {
 
