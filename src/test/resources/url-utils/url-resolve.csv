@@ -39,3 +39,16 @@ https://video.example.com/watch?product=23, https://example.org/product/red-tabl
 ./list.php, https://example.org/product/red-table, https://example.org/product/list.php
 ?page=2, http://www.example.com/wiki/Special:NewPages, http://www.example.com/wiki/Special:NewPages?page=2
 ?a=b, http://example.org/foo/a:b:c, http://example.org/foo/a:b:c?a=b
+
+# relative URLs with a colon in the first path segment: what precedes the colon
+# is not a valid URI scheme
+User_talk:anonymous, https://example.org/wiki/Special:test, https://example.org/wiki/User_talk:anonymous
+User_talk:anonymous?a=b:c#d:e, https://example.org/wiki/Special:test, https://example.org/wiki/User_talk:anonymous?a=b:c#d:e
+10:30, https://example.org/foo/bar, https://example.org/foo/10:30
+%41:b, https://example.org/foo/bar, https://example.org/foo/%41:b
+# a colon after the first path segment, in the query or in the fragment
+a_b/c:d, https://example.org/foo/bar, https://example.org/foo/a_b/c:d
+a_b?c:d, https://example.org/foo/bar, https://example.org/foo/a_b?c:d
+a_b#c:d, https://example.org/foo/bar, https://example.org/foo/a_b#c:d
+# absolute URL if the part before the colon is a valid scheme
+HTTPS://example.com/a:b, https://example.org/foo/bar, https://example.com/a:b

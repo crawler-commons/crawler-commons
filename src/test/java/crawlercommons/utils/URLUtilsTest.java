@@ -19,6 +19,7 @@ package crawlercommons.utils;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.net.MalformedURLException;
@@ -46,6 +47,15 @@ public class URLUtilsTest {
         URL resolvedUrl = URLUtils.resolve(baseUrl, spec);
         assertNotNull(resolvedUrl);
         assertEquals(expected, resolvedUrl.toString());
+    }
+
+    @Test
+    void testResolveUnknownProtocol() throws MalformedURLException, URISyntaxException {
+        // "User" is a valid scheme, so "User:anonymous" is an absolute URI and
+        // not a relative path. java.net.URL has no handler for that protocol.
+        URL baseUrl = new URI("https://example.org/wiki/Special:test").toURL();
+        MalformedURLException e = assertThrows(MalformedURLException.class, () -> URLUtils.resolve(baseUrl, "User:anonymous"));
+        assertEquals("unknown protocol: user", e.getMessage());
     }
 
     @Test
