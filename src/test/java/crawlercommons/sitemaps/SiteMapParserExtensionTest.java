@@ -16,6 +16,7 @@
 
 package crawlercommons.sitemaps;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -172,6 +173,48 @@ public class SiteMapParserExtensionTest {
         assertTrue(attr.isValid());
         assertEquals(expectedVideoAttributes, attr);
         assertEquals(expectedVideoAttributes.toString(), attr.toString());
+    }
+
+    @Test
+    public void testImageExtensionNotEnabled() throws UnknownFormatException, IOException, URISyntaxException {
+        // the URL of an image must not be added as URL of a page
+        String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" //
+                        + "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\">\n" //
+                        + " <url><loc>http://www.example.com/1.html</loc><lastmod>2026-12-01</lastmod>\n" //
+                        + "  <image:image><image:loc>http://www.example.com/1.jpg</image:loc></image:image></url>\n" //
+                        + " <url><loc>http://www.example.com/2.html</loc>\n" //
+                        + "  <image:image><image:loc>http://www.example.com/2.jpg</image:loc></image:image>\n" //
+                        + "  <lastmod>2026-12-02</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>\n" //
+                        + "</urlset>";
+        URL url = new URI("http://www.example.com/sitemap.xml").toURL();
+        SiteMap sm = (SiteMap) new SiteMapParser().parseSiteMap("text/xml", xml.getBytes(UTF_8), url);
+        assertEquals(2, sm.getSiteMapUrls().size());
+        Iterator<SiteMapURL> it = sm.getSiteMapUrls().iterator();
+        SiteMapURL u = it.next();
+        assertEquals("http://www.example.com/1.html", u.getUrl().toString());
+        assertNotNull(u.getLastModified());
+        u = it.next();
+        assertEquals("http://www.example.com/2.html", u.getUrl().toString());
+        assertNotNull(u.getLastModified());
+        assertEquals(SiteMapURL.ChangeFrequency.DAILY, u.getChangeFrequency());
+        assertEquals(0.9, u.getPriority());
+    }
+
+    @Test
+    public void testPagesInNamespaceOfExtension() throws UnknownFormatException, IOException, URISyntaxException {
+        // wrong namespace, but pages are accepted if the namespace isn't
+        // checked strictly
+        for (String namespace : new String[] { Namespace.IMAGE[0], Namespace.NEWS[0], Namespace.LINKS[0] }) {
+            String urls = "<url xmlns=\"" + namespace + "\"><loc>http://www.example.com/1.html</loc></url>\n" //
+                            + "<url><loc xmlns=\"" + namespace + "\">http://www.example.com/2.html</loc></url>\n" //
+                            + "</urlset>";
+            for (String urlsetNamespace : new String[] { Namespace.SITEMAP, namespace }) {
+                String xml = "<urlset xmlns=\"" + urlsetNamespace + "\">\n" + urls;
+                URL url = new URI("http://www.example.com/sitemap.xml").toURL();
+                SiteMap sm = (SiteMap) new SiteMapParser().parseSiteMap("text/xml", xml.getBytes(UTF_8), url);
+                assertEquals(2, sm.getSiteMapUrls().size());
+            }
+        }
     }
 
     @Test

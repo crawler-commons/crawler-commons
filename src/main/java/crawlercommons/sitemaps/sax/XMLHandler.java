@@ -24,6 +24,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedList;
 import java.util.Map;
@@ -36,6 +37,7 @@ import org.xml.sax.SAXParseException;
 
 import crawlercommons.sitemaps.AbstractSiteMap;
 import crawlercommons.sitemaps.AbstractSiteMap.SitemapType;
+import crawlercommons.sitemaps.Namespace;
 import crawlercommons.sitemaps.SiteMap;
 import crawlercommons.sitemaps.SiteMapURL;
 import crawlercommons.sitemaps.extension.Extension;
@@ -70,7 +72,6 @@ class XMLHandler extends DelegatorHandler {
     private String changeFreq;
     private String priority;
     private int i = 0;
-    private boolean currentElementNamespaceIsValid;
     private String currentElementNamespace;
     protected Map<Extension, ExtensionHandler> extensionHandlers;
 
@@ -87,12 +88,10 @@ class XMLHandler extends DelegatorHandler {
             ExtensionHandler eh = getExtensionHandler(uri);
             eh.startElement(uri, localName, qName, attributes);
             return;
-        } else if (isStrictNamespace() && !isAcceptedNamespace(uri)) {
+        } else if (isSkippedElement(uri)) {
             LOG.debug("Skip element <{}>, namespace <{}> not accepted", localName, uri);
-            currentElementNamespaceIsValid = false;
             return;
         }
-        currentElementNamespaceIsValid = true;
 
         // flush any unclosed or missing URL element
         if ("loc".equals(localName) || "url".equals(localName)) {
@@ -120,7 +119,7 @@ class XMLHandler extends DelegatorHandler {
             ExtensionHandler eh = getExtensionHandler(uri);
             eh.endElement(uri, localName, qName);
             return;
-        } else if (isStrictNamespace() && !isAcceptedNamespace(uri)) {
+        } else if (isSkippedElement(uri)) {
             return;
         }
         if ("url".equals(localName)) {
@@ -140,13 +139,26 @@ class XMLHandler extends DelegatorHandler {
         }
     }
 
+    /**
+     * Check whether the current element is skipped because of its namespace.
+     * If any namespace is allowed, only <code>&lt;image:image&gt;</code> and
+     * the elements in it are skipped, so that the URL of an image
+     * (<code>&lt;image:loc&gt;</code>) is not taken as the URL of a page.
+     */
+    private boolean isSkippedElement(String uri) {
+        if (isStrictNamespace()) {
+            return !isAcceptedNamespace(uri);
+        }
+        return Arrays.asList(Namespace.IMAGE).contains(uri) && ("image".equals(currentElement()) || "image".equals(currentElementParent()));
+    }
+
     @Override
     public void characters(char[] ch, int start, int length) throws SAXException {
         if (isExtensionNamespace(currentElementNamespace)) {
             ExtensionHandler eh = getExtensionHandler(currentElementNamespace);
             eh.characters(ch, start, length);
             return;
-        } else if (isStrictNamespace() && !currentElementNamespaceIsValid) {
+        } else if (isSkippedElement(currentElementNamespace)) {
             return;
         }
         String localName = currentElement();
