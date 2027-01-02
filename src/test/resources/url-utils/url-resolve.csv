@@ -3,6 +3,8 @@
 # 1. input (spec): an absolute or relative URL (path, query, etc.)
 # 2. the base URL (possibly empty)
 # 3. expected result for URL/URI resolution
+"", https://www.example.org, https://www.example.org
+"", https://www.example.org/, https://www.example.org/
 
 # test for empty (null) base URL
 https://example.org/, "", https://example.org/
