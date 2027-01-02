@@ -660,6 +660,30 @@ public class SiteMapParserTest {
     }
 
     /**
+     * A &lt;guid isPermaLink="false"&gt; may not be assumed to be a URL. Do not
+     * resolve it against the feed URL if it is not an absolute URL (e.g., a
+     * number or a UUID).
+     */
+    @Test
+    public void testRSSGuidNotPermaLink() throws UnknownFormatException, IOException, URISyntaxException {
+        SiteMapParser parser = new SiteMapParser();
+        String contentType = "text/xml";
+        URL url = new URI("http://www.example.com/rss.xml").toURL();
+        String rss = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\">\n<channel>\n<title>Main channel</title>\n" //
+                        + "<item><title>News number 1</title><link>http://www.example.com/article_1</link><guid isPermaLink=\"false\">1001</guid></item>\n" //
+                        + "<item><title>News number 2</title><guid isPermaLink=\"false\">1002</guid></item>\n" //
+                        + "<item><title>News number 3</title><guid isPermaLink=\"False\">7bd204c6-1655-4c27-aeee-53f933c5395f</guid></item>\n" //
+                        + "<item><title>News number 4</title><guid isPermaLink=\"false\">http://www.example.com/article_4</guid></item>\n" //
+                        + "<item><title>News number 5</title><guid>/article_5</guid></item>\n" //
+                        + "</channel>\n</rss>";
+        Iterator<SiteMapURL> it = ((SiteMap) parser.parseSiteMap(contentType, rss.getBytes(UTF_8), url)).getSiteMapUrls().iterator();
+        assertPubDate("Link", "article_1", null, it);
+        assertPubDate("Absolute URL in a guid which is not a permalink", "article_4", null, it);
+        assertPubDate("Relative permalink", "article_5", null, it);
+        assertFalse(it.hasNext());
+    }
+
+    /**
      * Test processing RSS 1.0 sitemaps, which don't have an <rss> tag. E.g.
      * http://rss.slashdot.org/slashdot/slashdotMain?format=xml
      * 

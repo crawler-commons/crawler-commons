@@ -180,6 +180,9 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
         // Line starts with http:, which we treat as sitemap directive.
         HTTP,
 
+        // Line starts with https:, which we treat as sitemap directive.
+        HTTPS,
+
         // Line has no known directive on it.
         UNKNOWN(false, true),
 
@@ -517,8 +520,6 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
         DIRECTIVE_PREFIX.put("crawl-deley", RobotDirective.CRAWL_DELAY);
 
         DIRECTIVE_PREFIX.put("sitemaps", RobotDirective.SITEMAP);
-
-        DIRECTIVE_PREFIX.put("https", RobotDirective.HTTP);
 
         // Build the lookup trie from the (already lower-cased) directive prefixes.
         for (Map.Entry<String, RobotDirective> entry : DIRECTIVE_PREFIX.entrySet()) {
@@ -989,6 +990,7 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
                     break;
 
                 case HTTP:
+                case HTTPS:
                 handleHttp(parseState, token);
                     break;
 
@@ -1325,8 +1327,8 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
     }
 
     /**
-     * Handle a line that starts with http: and contains "sitemap", which we
-     * treat as a missing sitemap: xxx directive.
+     * Handle a line that starts with http: or https: and contains "sitemap",
+     * which we treat as a missing sitemap: xxx directive.
      * 
      * @param state
      *            current parsing state
@@ -1334,12 +1336,13 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
      *            data for directive
      */
     private void handleHttp(ParseState state, RobotToken token) {
+        String scheme = token.getDirective() == RobotDirective.HTTPS ? "https:" : "http:";
         String urlFragment = token.getData();
         if (urlFragment.contains("sitemap")) {
-            RobotToken fixedToken = new RobotToken(RobotDirective.SITEMAP, "http:" + token.getData());
+            RobotToken fixedToken = new RobotToken(RobotDirective.SITEMAP, scheme + token.getData());
             handleSitemap(state, fixedToken);
         } else {
-            reportWarning(state, "Found raw non-sitemap URL: http:{}", urlFragment);
+            reportWarning(state, "Found raw non-sitemap URL: {}{}", scheme, urlFragment);
         }
     }
 
